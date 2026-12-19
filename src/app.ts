@@ -34,6 +34,7 @@ export interface AppDeps {
 
 export function createApp({ env, logger, healthService, authService, clinicService, doctorService, appointmentService, prescriptionService }: AppDeps) {
     const app = express();
+    app.set('trust proxy', 1);
     app.use(pinoHttp({ logger }));
     app.use(helmet());
     app.use(cors({ origin: env.CORS_ORIGIN.split(',') }));
