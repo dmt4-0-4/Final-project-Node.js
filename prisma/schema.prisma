@@ -1,0 +1,102 @@
+generator client {
+    provider        = "prisma-client"
+    output          = "../src/generated/prisma"
+    moduleFormat    = "cjs"
+    previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+    provider = "postgresql"
+}
+
+enum Role {
+    ADMIN
+    DOCTOR
+    PATIENT
+}
+
+enum AppointmentStatus {
+    SCHEDULED
+    COMPLETED
+    CANCELED
+}
+
+model User {
+    id           String   @id @default(uuid()) @db.Uuid
+    email        String   @unique
+    passwordHash String   @map("password_hash")
+    role         Role     @default(PATIENT)
+    createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+    doctor       Doctor?
+    patient      Patient?
+
+    @@map("users")
+}
+
+model Patient {
+    id           String        @id @default(uuid()) @db.Uuid
+    userId       String        @unique @map("user_id") @db.Uuid
+    fullName     String        @map("full_name")
+    birthDate    DateTime      @map("birth_date") @db.Date
+    phone        String?
+    user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+    appointments Appointment[]
+
+    @@map("patients")
+}
+
+model Doctor {
+    id             String         @id @default(uuid()) @db.Uuid
+    userId         String         @unique @map("user_id") @db.Uuid
+    fullName       String         @map("full_name")
+    specialization String
+    user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+    clinics        DoctorClinic[]
+    appointments   Appointment[]
+
+    @@index([specialization])
+    @@index([fullName])
+    @@map("doctors")
+}
+
+model Clinic {
+    id           String         @id @default(uuid()) @db.Uuid
+    name         String         @unique
+    address      String
+    phone        String?
+    doctors      DoctorClinic[]
+    appointments Appointment[]
+
+    @@map("clinics")
+}
+
+model DoctorClinic {
+    doctorId String @map("doctor_id") @db.Uuid
+    clinicId String @map("clinic_id") @db.Uuid
+    doctor   Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+    clinic   Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+    @@id([doctorId, clinicId])
+    @@index([clinicId])
+    @@map("doctor_clinics")
+}
+
+model Appointment {
+    id        String            @id @default(uuid()) @db.Uuid
+    patientId String            @map("patient_id") @db.Uuid
+    doctorId  String            @map("doctor_id") @db.Uuid
+    clinicId  String            @map("clinic_id") @db.Uuid
+    startsAt  DateTime          @map("starts_at") @db.Timestamptz
+    status    AppointmentStatus @default(SCHEDULED)
+    reason    String
+    createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz
+    patient   Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+    doctor    Doctor            @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+    clinic    Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+
+    @@unique([doctorId, startsAt], map: "appointments_active_slot", where: raw("status <> 'CANCELED'"))
+    @@index([patientId, startsAt])
+    @@index([clinicId])
+    @@index([startsAt])
+    @@map("appointments")
+}
