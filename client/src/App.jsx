@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 
 const when = (iso) =>
-  new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  new Date(iso).toLocaleString('en-US', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 const statuses = { SCHEDULED: 'Scheduled', COMPLETED: 'Completed', CANCELED: 'Cancelled' };
 const values = (event) => Object.fromEntries(new FormData(event.target));
 
